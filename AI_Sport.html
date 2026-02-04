@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 與運動：知識大挑戰</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .flip-card { background-color: transparent; perspective: 1000px; height: 200px; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 1rem; padding: 1.5rem; }
+        .flip-card-front { background-color: #2563EB; color: white; }
+        .flip-card-back { background-color: #F97316; color: white; transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-12">
+            <h1 class="text-3xl font-bold text-slate-800">AI 與運動：知識大挑戰 🏆</h1>
+            <p class="text-slate-600 mt-2">快來測試一下你對這兩節課內容的了解程度吧！</p>
+        </header>
+
+        <!-- Part 1: Flashcards -->
+        <section class="mb-16">
+            <h2 class="text-xl font-bold mb-6 flex items-center"><span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center mr-2 text-sm">1</span> 核心概念閃卡 (點擊翻開答案)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner shadow-lg">
+                        <div class="flip-card-front text-lg font-bold text-center">Computer Vision<br>(電腦視覺) 是什麼？</div>
+                        <div class="flip-card-back">讓電腦像人類一樣「看」並理解影像數據的技術。</div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner shadow-lg">
+                        <div class="flip-card-front text-lg font-bold text-center">Pose Estimation<br>(姿態估計) 的用途？</div>
+                        <div class="flip-card-back">識別運動員的關節點（如膝蓋、手肘），捕捉動作骨架。</div>
+                    </div>
+                </div>
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner shadow-lg">
+                        <div class="flip-card-front text-lg font-bold text-center">AI 如何預防受傷？</div>
+                        <div class="flip-card-back">監測疲勞指數與訓練負荷，在受傷發生前發出警報。</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Part 2: Quiz -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm mb-16">
+            <h2 class="text-xl font-bold mb-6 flex items-center"><span class="bg-orange-500 text-white w-8 h-8 rounded-full flex items-center justify-center mr-2 text-sm">2</span> 選擇題</h2>
+            <div id="quiz-container" class="space-y-8">
+                <!-- Q1 -->
+                <div>
+                    <p class="font-bold text-slate-700 mb-4">1. 在足球比賽中，AI 輔助判決系統 (VAR) 的主要目的是？</p>
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="check(this, false)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">A. 取代人類裁判，讓比賽更自動化</button>
+                        <button onclick="check(this, true)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">B. 減少關鍵判罰的錯誤，提高公正性</button>
+                        <button onclick="check(this, false)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">C. 讓比賽節奏變慢，增加廣告時間</button>
+                    </div>
+                </div>
+                <!-- Q2 -->
+                <div>
+                    <p class="font-bold text-slate-700 mb-4">2. AI 訓練系統 (如 HomeCourt) 如何幫助籃球員？</p>
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="check(this, true)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">A. 提供即時回饋，分析投籃角度與弧度</button>
+                        <button onclick="check(this, false)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">B. 代替球員跑動，節省體力</button>
+                        <button onclick="check(this, false)" class="text-left p-3 border rounded-lg hover:bg-slate-50 transition">C. 修改比賽影片，讓球員看起來更厲害</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="text-center text-slate-400 text-sm pb-8">
+            完成課業後，請與鄰座同學討論：你最希望在哪種運動中應用 AI？
+        </footer>
+    </div>
+
+    <script>
+        function check(btn, isCorrect) {
+            const parent = btn.parentElement;
+            const buttons = parent.querySelectorAll('button');
+            buttons.forEach(b => {
+                b.disabled = true;
+                b.classList.remove('hover:bg-slate-50');
+            });
+            if (isCorrect) {
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+                btn.innerHTML += ' ✅ (正確！)';
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-700');
+                btn.innerHTML += ' ❌ (再想想看)';
+            }
+        }
+    </script>
+</body>
+</html>
