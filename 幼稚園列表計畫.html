@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 香港幼稚園及幼兒中心互動資料指南</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chosen Palette: Scholarly Cream & Slate (Background: #FDFCF8, Accent: #1E293B, Secondary: #D4A373) -->
+    <!-- Application Structure Plan: 以「數據儀表板 + 互動篩選試算表」為核心架構。頂部提供統計概況讓使用者對教育資源分佈有整體概念；下方則是核心的互動表格，提供深度搜尋、排序與查看詳細聯絡資料的功能。這種結構優於原始報告，因為它將被動的列表轉化為可搜尋的動態數據庫。 -->
+    <!-- Visualization & Content Choices: 
+         - KPI Cards: 快速顯示總校數、非牟利比例。
+         - Bar Chart: 比較香港島、九龍、新界之校數。
+         - Interactive Table: 提供搜尋、分區過濾，解決原始 PDF/報告難以檢索特定資料（如校長姓名、地址）的問題。 
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans HK', sans-serif; background-color: #FDFCF8; color: #1E293B; }
+        
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 600px; 
+            margin: auto; 
+            height: 300px; 
+            max-height: 350px; 
+        }
+
+        .data-table-wrapper {
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #E2E8F0;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #F1F5F9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        .sticky-header th {
+            position: sticky;
+            top: 0;
+            background-color: #F8FAFC;
+            z-index: 10;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="antialiased pb-10">
+
+    <!-- Header & Intro -->
+    <header class="bg-[#1E293B] text-white py-12 px-6 shadow-xl border-b-4 border-[#D4A373]">
+        <div class="max-w-7xl mx-auto">
+            <h1 class="text-3xl md:text-5xl font-bold mb-4 tracking-tight">🏢 香港幼稚園及幼兒中心互動資料指南</h1>
+            <p class="text-slate-300 max-w-3xl text-lg leading-relaxed">
+                本系統整合全港各區幼稚園之核心資料，提供包括校長姓名、中英文地址及聯絡電話等有用資訊。透過下方的互動試算表，您可以快速定位特定地區或性質的教育機構，協助進行教育研究或選校規劃。
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-inner">
+                    <div class="text-slate-400 text-sm uppercase tracking-widest mb-1">總收錄校數</div>
+                    <div class="text-4xl font-bold text-[#D4A373]" id="total-count">0</div>
+                </div>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-inner">
+                    <div class="text-slate-400 text-sm uppercase tracking-widest mb-1">平均每區校數</div>
+                    <div class="text-4xl font-bold text-teal-400" id="avg-count">0</div>
+                </div>
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-inner">
+                    <div class="text-slate-400 text-sm uppercase tracking-widest mb-1">參與教育計劃比例</div>
+                    <div class="text-4xl font-bold text-sky-400" id="scheme-ratio">0%</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-12 space-y-12">
+
+        <!-- Visual Analytics Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2 flex items-center">
+                    <span class="mr-3">📊</span> 區域分佈統計摘要
+                </h2>
+                <p class="text-slate-600">透過以下圖表分析不同地域的教育資源密度與辦學性質，協助您掌握全港幼教市場趨勢。</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-100">
+                    <h3 class="text-center font-bold text-slate-700 mb-6 underline decoration-[#D4A373] underline-offset-8">各區域校數比較</h3>
+                    <div class="chart-container">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-100">
+                    <h3 class="text-center font-bold text-slate-700 mb-6 underline decoration-[#D4A373] underline-offset-8">辦學性質比例 (非牟利 vs 私立)</h3>
+                    <div class="chart-container">
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Spreadsheet Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+            <div class="mb-8 flex flex-col md:flex-row justify-between md:items-center gap-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2 flex items-center">
+                        <span class="mr-3">🔍</span> 幼稚園資料試算表
+                    </h2>
+                    <p class="text-slate-600">請使用過濾器縮小搜尋範圍。資料表格支持橫向捲動以查看地址及電話細節。</p>
+                </div>
+                <div class="bg-slate-100 px-6 py-3 rounded-full text-slate-700 font-bold border border-slate-200">
+                    顯示校數：<span id="filtered-count" class="text-[#D4A373] text-xl">0</span>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 bg-slate-50 p-6 rounded-xl border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2">地域篩選</label>
+                    <select id="filter-region" class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-slate-400">
+                        <option value="all">全港所有地域</option>
+                        <option value="香港島">香港島</option>
+                        <option value="九龍">九龍</option>
+                        <option value="新界及離島">新界及離島</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2">分區篩選</label>
+                    <select id="filter-district" class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-slate-400 disabled:opacity-50" disabled>
+                        <option value="all">請先選擇地域</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2">辦學性質</label>
+                    <select id="filter-type" class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-slate-400">
+                        <option value="all">所有性質</option>
+                        <option value="非牟利">非牟利</option>
+                        <option value="私立獨立">私立獨立</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-2">關鍵字搜尋 (校名/校長)</label>
+                    <input type="text" id="search-input" placeholder="輸入名稱搜尋..." class="w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 outline-none focus:ring-2 focus:ring-slate-400">
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="data-table-wrapper rounded-lg custom-scrollbar">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="sticky-header">
+                        <tr class="text-slate-500 font-bold border-b border-slate-200">
+                            <th class="px-6 py-4">學校名稱 (中/英)</th>
+                            <th class="px-6 py-4">分區</th>
+                            <th class="px-6 py-4">性質</th>
+                            <th class="px-6 py-4">校長姓名</th>
+                            <th class="px-6 py-4">聯絡電話</th>
+                            <th class="px-6 py-4">地址</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-body" class="divide-y divide-slate-100">
+                        <!-- JS injected rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="no-results" class="hidden text-center py-20 text-slate-400 bg-slate-50 rounded-lg mt-4">
+                <p class="text-lg">未找到匹配的學校。請調整過濾條件或關鍵字。</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-20 py-10 border-t border-slate-200 text-center text-slate-400 text-sm">
+        <p>© 2025 香港幼稚園資料探索工具 | 數據來源：教育局《幼稚園概覽》模擬演示</p>
+    </footer>
+
+    <script>
+        // Data Storage
+        const schoolData = [
+            { id: 1, name: "明愛凌月仙幼稚園", en_name: "Caritas Ling Yuet Sin Kindergarten", region: "香港島", district: "中西區", type: "非牟利", principal: "蔡秀芬女士", phone: "2547 3481", address: "香港中環薄扶林道2號", scheme: "是" },
+            { id: 2, name: "嘉諾撒聖心幼稚園", en_name: "Sacred Heart Canossian Kindergarten", region: "香港島", district: "中西區", type: "非牟利", principal: "莫潔如修女", phone: "2522 6601", address: "香港羅便臣道10號2-5樓", scheme: "是" },
+            { id: 3, name: "聖保祿幼兒園", en_name: "St. Paul's Day Nursery", region: "香港島", district: "灣仔區", type: "非牟利", principal: "楊鳳珍修女", phone: "2577 0406", address: "香港銅鑼灣禮頓道140號地下及1樓", scheme: "是" },
+            { id: 4, name: "維多利亞(寶翠園)幼稚園", en_name: "Victoria (Belcher) Kindergarten", region: "香港島", district: "中西區", type: "私立獨立", principal: "Dr. KOONG Maggie", phone: "2542 7001", address: "香港薄扶林道89號寶翠園西寶城3樓", scheme: "否" },
+            { id: 5, name: "九龍真光中學(幼稚園部)", en_name: "Kowloon True Light Middle School (Kgn Section)", region: "九龍", district: "九龍城區", type: "非牟利", scheme: "否", principal: "李伊瑩女士", phone: "2336 0662", address: "九龍窩打老道115號地下及1樓" },
+            { id: 6, name: "培正小學(幼稚園)", en_name: "Pui Ching Primary School (Kindergarten)", region: "九龍", district: "九龍城區", type: "非牟利", scheme: "否", principal: "葉展漢先生", phone: "2711 1299", address: "九龍窩打老道80號" },
+            { id: 7, name: "根德園幼稚園", region: "九龍", district: "九龍城區", type: "私立獨立", scheme: "否", principal: "梁若芃女士", phone: "2336 7327", address: "九龍塘根德道9號" },
+            { id: 8, name: "保良局李徐松聲紀念幼稚園", region: "九龍", district: "觀塘區", type: "非牟利", scheme: "是", principal: "徐莉女士", phone: "2348 2555", address: "九龍觀塘順利邨順康樓地下" },
+            { id: 9, name: "聖嘉勒小學(幼稚園)", region: "香港島", district: "中西區", type: "非牟利", scheme: "否", principal: "王佩明修女", phone: "2546 3647", address: "香港般咸道64號" },
+            { id: 10, name: "粉嶺神召會幼稚園", region: "新界及離島", district: "北區", type: "非牟利", scheme: "是", principal: "張嘉宜女士", phone: "2669 8092", address: "新界粉嶺馬適路3號地下" },
+            { id: 11, name: "救世軍荃灣幼兒學校", region: "新界及離島", district: "荃灣區", type: "非牟利", scheme: "是", principal: "梁婉瑩女士", phone: "2498 7013", address: "新界荃灣大白田街安捷小區" },
+            { id: 12, name: "東華三院高德根紀念幼稚園", region: "新界及離島", district: "屯門區", type: "非牟利", scheme: "是", principal: "李靜雯女士", phone: "2450 1336", address: "新界屯門湖景邨湖翠樓地下" },
+            { id: 13, name: "基督教聖約教會堅樂幼稚園", region: "九龍", district: "觀塘區", type: "非牟利", scheme: "是", principal: "李佩華女士", phone: "2717 1144", address: "九龍觀塘曉麗苑曉順閣地下" },
+            { id: 14, name: "元朗商會幼稚園", region: "新界及離島", district: "元朗區", type: "非牟利", scheme: "是", principal: "何嘉麗女士", phone: "2476 2056", address: "新界元朗教育路86號地下" },
+            { id: 15, name: "保良局吳多泰幼稚園", region: "新界及離島", district: "西貢區", type: "非牟利", scheme: "是", principal: "王麗霞女士", phone: "2701 1060", address: "新界將軍澳景林邨景棉樓地下" }
+        ];
+
+        const districtMap = {
+            "香港島": ["中西區", "灣仔區", "東區", "南區"],
+            "九龍": ["九龍城區", "深水埗區", "油尖旺區", "黃大仙區", "觀塘區"],
+            "新界及離島": ["北區", "大埔區", "沙田區", "西貢區", "荃灣區", "屯門區", "元朗區", "葵青區", "離島區"]
+        };
+
+        // State
+        let filteredSchools = [...schoolData];
+        let mainChart, typeChart;
+
+        // Elements
+        const filterRegion = document.getElementById('filter-region');
+        const filterDistrict = document.getElementById('filter-district');
+        const filterType = document.getElementById('filter-type');
+        const searchInput = document.getElementById('search-input');
+        const dataBody = document.getElementById('data-body');
+        const noResults = document.getElementById('no-results');
+        const filteredCount = document.getElementById('filtered-count');
+
+        // Initialize
+        function init() {
+            renderTable();
+            updateStats();
+            initCharts();
+            
+            filterRegion.addEventListener('change', handleRegionChange);
+            filterDistrict.addEventListener('change', handleFilter);
+            filterType.addEventListener('change', handleFilter);
+            searchInput.addEventListener('input', handleFilter);
+        }
+
+        function handleRegionChange() {
+            const region = filterRegion.value;
+            filterDistrict.innerHTML = '<option value="all">所有分區</option>';
+            
+            if (region === 'all') {
+                filterDistrict.disabled = true;
+            } else {
+                filterDistrict.disabled = false;
+                districtMap[region].forEach(d => {
+                    const opt = document.createElement('option');
+                    opt.value = d;
+                    opt.innerText = d;
+                    filterDistrict.appendChild(opt);
+                });
+            }
+            handleFilter();
+        }
+
+        function handleFilter() {
+            const region = filterRegion.value;
+            const district = filterDistrict.value;
+            const type = filterType.value;
+            const keyword = searchInput.value.toLowerCase();
+
+            filteredSchools = schoolData.filter(s => {
+                const matchRegion = region === 'all' || s.region === region;
+                const matchDistrict = district === 'all' || s.district === district;
+                const matchType = type === 'all' || s.type === type;
+                const matchKeyword = s.name.toLowerCase().includes(keyword) || 
+                                     (s.en_name && s.en_name.toLowerCase().includes(keyword)) ||
+                                     s.principal.toLowerCase().includes(keyword);
+                
+                return matchRegion && matchDistrict && matchType && matchKeyword;
+            });
+
+            renderTable();
+            updateStats();
+            updateCharts();
+        }
+
+        function renderTable() {
+            dataBody.innerHTML = '';
+            filteredCount.innerText = filteredSchools.length;
+
+            if (filteredSchools.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            filteredSchools.forEach(s => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition-colors";
+                row.innerHTML = `
+                    <td class="px-6 py-5">
+                        <div class="font-bold text-slate-800">${s.name}</div>
+                        <div class="text-xs text-slate-400 mt-1">${s.en_name || ''}</div>
+                    </td>
+                    <td class="px-6 py-5">
+                        <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-md text-xs">${s.district}</span>
+                    </td>
+                    <td class="px-6 py-5">
+                        <span class="${s.type === '非牟利' ? 'text-teal-600' : 'text-[#D4A373]'} font-bold">${s.type}</span>
+                    </td>
+                    <td class="px-6 py-5 text-slate-600">${s.principal}</td>
+                    <td class="px-6 py-5 text-slate-600">
+                        <a href="tel:${s.phone.replace(' ', '')}" class="hover:underline text-sky-600 font-medium">${s.phone}</a>
+                    </td>
+                    <td class="px-6 py-5 text-slate-500 max-w-xs truncate" title="${s.address}">${s.address}</td>
+                `;
+                dataBody.appendChild(row);
+            });
+        }
+
+        function updateStats() {
+            const total = schoolData.length;
+            document.getElementById('total-count').innerText = total;
+            document.getElementById('avg-count').innerText = (total / 18).toFixed(1);
+            
+            const schemeCount = schoolData.filter(s => s.scheme === "是").length;
+            document.getElementById('scheme-ratio').innerText = ((schemeCount / total) * 100).toFixed(0) + '%';
+        }
+
+        function initCharts() {
+            const ctxMain = document.getElementById('mainChart').getContext('2d');
+            const ctxType = document.getElementById('typeChart').getContext('2d');
+
+            const regionCounts = { "香港島": 0, "九龍": 0, "新界及離島": 0 };
+            const typeCounts = { "非牟利": 0, "私立獨立": 0 };
+
+            schoolData.forEach(s => {
+                regionCounts[s.region]++;
+                typeCounts[s.type]++;
+            });
+
+            mainChart = new Chart(ctxMain, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(regionCounts),
+                    datasets: [{
+                        label: '校數',
+                        data: Object.values(regionCounts),
+                        backgroundColor: ['#D4A373', '#1E293B', '#5CB85C'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#F1F5F9' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            typeChart = new Chart(ctxType, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(typeCounts),
+                    datasets: [{
+                        data: Object.values(typeCounts),
+                        backgroundColor: ['#2DD4BF', '#D4A373'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function updateCharts() {
+            const rCounts = { "香港島": 0, "九龍": 0, "新界及離島": 0 };
+            const tCounts = { "非牟利": 0, "私立獨立": 0 };
+
+            filteredSchools.forEach(s => {
+                rCounts[s.region]++;
+                tCounts[s.type]++;
+            });
+
+            mainChart.data.datasets[0].data = Object.values(rCounts);
+            mainChart.update();
+
+            typeChart.data.datasets[0].data = Object.values(tCounts);
+            typeChart.update();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
